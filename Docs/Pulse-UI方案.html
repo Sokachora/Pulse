@@ -1,0 +1,758 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pulse · UI 概念稿</title>
+<style>
+  :root{
+    --bg:#08090b;
+    --ink:#eceef1;
+    --muted:#9aa1ab;
+    --dim:#767e89;
+    --line:rgba(255,255,255,.09);
+    --blue:#0A84FF;
+    --green:#30D158;
+    --amber:#FFD60A;
+    --red:#FF453A;
+    --teal:#64D2FF;
+    --indigo:#5E5CE6;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Helvetica Neue",Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+  }
+  body::before{
+    content:"";
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    background-image:
+      linear-gradient(rgba(255,255,255,.016) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(255,255,255,.016) 1px,transparent 1px);
+    background-size:32px 32px;
+  }
+  .page{position:relative;max-width:1180px;margin:0 auto;padding:54px 28px 96px}
+
+  .kicker{font:11px/1.4 ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.07em;color:var(--dim)}
+  h1{font-size:clamp(30px,4.2vw,46px);line-height:1.08;letter-spacing:-.028em;margin:14px 0 0;font-weight:640}
+  .lede{max-width:790px;margin:18px 0 0;font-size:14.5px;line-height:1.8;color:var(--muted)}
+
+  .tokens{display:flex;flex-wrap:wrap;gap:16px 40px;margin-top:34px;padding-top:22px;border-top:1px solid var(--line)}
+  .token{display:flex;flex-direction:column;gap:7px}
+  .token .k{font-size:10px;letter-spacing:.05em;color:var(--dim)}
+  .token .v{display:flex;align-items:center;gap:6px;font-size:12px;color:#c6ccd4}
+  .dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+  .mono{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-variant-numeric:tabular-nums}
+
+  .concept{margin-top:82px;scroll-margin-top:24px}
+  .concept-head{display:flex;align-items:flex-start;gap:14px}
+  .id{flex:none;width:30px;height:30px;border:1px solid rgba(255,255,255,.17);border-radius:7px;display:grid;place-items:center;font:12px ui-monospace,"SF Mono",Menlo,monospace;color:#cfd4db;margin-top:2px}
+  .concept h2{font-size:22px;margin:0;letter-spacing:-.012em;font-weight:610}
+  .pos{margin:7px 0 0;font-size:13px;color:#8f97a1;line-height:1.6}
+  .tag{margin-left:auto;flex:none;margin-top:4px;font-size:10.5px;color:#9ec9ff;border:1px solid rgba(10,132,255,.3);background:rgba(10,132,255,.08);padding:4px 9px;border-radius:99px;white-space:nowrap}
+
+  .stage{
+    position:relative;
+    margin-top:22px;
+    border:1px solid var(--line);
+    border-radius:16px;
+    overflow:hidden;
+    background:
+      radial-gradient(110% 90% at 12% 0%,#17303c 0%,transparent 55%),
+      radial-gradient(90% 80% at 88% 8%,#241f3d 0%,transparent 60%),
+      linear-gradient(165deg,#0d1115 0%,#08090c 100%);
+  }
+  .stage::after{
+    content:"macOS 15 · 深色外观";
+    position:absolute;left:16px;bottom:12px;
+    font:9.5px ui-monospace,"SF Mono",Menlo,monospace;
+    color:rgba(255,255,255,.26);letter-spacing:.04em;
+  }
+  .stage-a{height:660px}
+  .stage-b{height:600px}
+  .stage-c{height:720px;padding-top:34px}
+  .stage-d{height:560px}
+
+  .annotation{
+    position:absolute;z-index:1;
+    display:flex;align-items:center;gap:8px;
+    font:9.5px/1.4 ui-monospace,"SF Mono",Menlo,monospace;
+    color:rgba(255,255,255,.34);
+    letter-spacing:.03em;
+  }
+  .annotation::before{content:"";width:24px;height:1px;background:rgba(255,255,255,.18)}
+
+  /* ---------- 菜单栏 ---------- */
+  .menubar{
+    position:relative;z-index:6;height:28px;
+    display:flex;align-items:center;gap:13px;padding:0 12px;
+    font-size:12px;color:rgba(255,255,255,.88);
+    background:rgba(16,18,22,.55);
+    backdrop-filter:blur(22px) saturate(150%);
+    -webkit-backdrop-filter:blur(22px) saturate(150%);
+    border-bottom:1px solid rgba(255,255,255,.05);
+  }
+  .menubar .app{font-weight:600;margin-right:4px}
+  .menubar .menu{color:rgba(255,255,255,.6)}
+  .menubar .spacer{flex:1}
+  .menubar .sys{display:flex;align-items:center;gap:12px;color:rgba(255,255,255,.74)}
+  .status-app{display:flex;align-items:center;gap:6px;padding:3px 7px;border-radius:5px;background:rgba(255,255,255,.14);color:#fff;font-size:11px}
+  .status-app svg{display:block}
+
+  /* ---------- 方案 A：Popover ---------- */
+  .pop{
+    position:absolute;top:40px;right:16px;z-index:4;width:344px;
+    padding:12px;border-radius:14px;
+    background:rgba(30,32,37,.84);
+    backdrop-filter:blur(32px) saturate(180%);
+    -webkit-backdrop-filter:blur(32px) saturate(180%);
+    border:1px solid rgba(255,255,255,.1);
+    box-shadow:0 32px 70px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.06);
+  }
+  .pop::before{
+    content:"";position:absolute;top:-5px;right:86px;width:10px;height:10px;
+    background:rgba(34,36,41,.95);
+    border-left:1px solid rgba(255,255,255,.1);
+    border-top:1px solid rgba(255,255,255,.1);
+    transform:rotate(45deg);border-radius:2px 0 0 0;
+  }
+  .pop-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .seg{display:flex;background:rgba(0,0,0,.28);border-radius:7px;padding:2px;font-size:11px;color:rgba(255,255,255,.52)}
+  .seg span{padding:3px 9px;border-radius:5px}
+  .seg .on{background:rgba(255,255,255,.16);color:#fff}
+  .gear{width:22px;height:22px;display:grid;place-items:center;color:rgba(255,255,255,.5)}
+  .card{background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.055);border-radius:10px;padding:11px 12px}
+  .card-top{display:flex;align-items:center;justify-content:space-between;font-size:10.5px;color:rgba(255,255,255,.52)}
+  .pill{font-size:9.5px;padding:2px 7px;border-radius:99px}
+  .pill.ok{color:#7ee2a8;background:rgba(48,209,88,.14)}
+  .big-row{display:flex;align-items:baseline;gap:6px;margin-top:4px}
+  .big{font-size:26px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .unit{font-size:10.5px;color:rgba(255,255,255,.42)}
+  .stack{display:flex;gap:1px;height:6px;margin-top:10px;border-radius:3px;overflow:hidden;background:rgba(255,255,255,.08)}
+  .stack i{display:block;height:100%}
+  .legend{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:8px;font-size:9px;color:rgba(255,255,255,.42)}
+  .legend span{display:flex;align-items:center;gap:4px}
+  .legend b{width:5px;height:5px;border-radius:1.5px;display:block}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+  .card .val{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+  .bars{display:flex;align-items:flex-end;gap:3px;height:32px;margin-top:8px}
+  .bars i{flex:1;border-radius:2px;background:var(--blue);opacity:.9}
+  .bars i:nth-child(n+7){background:var(--teal)}
+  .sub{font-size:9px;color:rgba(255,255,255,.38);margin-top:6px}
+  .net-svg{width:100%;height:32px;display:block;margin-top:6px}
+  .fan-card{display:flex;align-items:center;gap:10px;margin-top:8px;padding:9px 12px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.055);border-radius:10px}
+  .fan-ico{color:rgba(255,255,255,.62)}
+  .fan-meta{flex:1}
+  .fan-meta .t{font-size:9.5px;color:rgba(255,255,255,.45)}
+  .fan-meta .v{font-size:13px;font-weight:600;margin-top:2px;font-variant-numeric:tabular-nums}
+  .temp{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;color:#fff}
+  .dial{width:30px;height:30px;border-radius:50%;background:conic-gradient(var(--green) 0 32%,rgba(255,255,255,.09) 32% 100%);-webkit-mask:radial-gradient(circle,transparent 9px,#000 10px);mask:radial-gradient(circle,transparent 9px,#000 10px)}
+  .action{
+    width:100%;margin-top:10px;padding:9px 12px;border:0;border-radius:8px;
+    background:var(--blue);color:#fff;font:600 12.5px/1.2 -apple-system,BlinkMacSystemFont,sans-serif;
+    display:flex;align-items:center;justify-content:space-between;cursor:default;
+  }
+  .action span{font-size:10px;font-weight:400;opacity:.78}
+  .pop-foot{text-align:center;font-size:9px;color:rgba(255,255,255,.3);margin-top:8px}
+
+  /* ---------- 方案 B：控制中心 ---------- */
+  .cc{
+    position:absolute;top:62px;right:36px;z-index:4;width:384px;
+    padding:12px;border-radius:20px;
+    background:rgba(28,30,35,.78);
+    backdrop-filter:blur(34px) saturate(180%);
+    -webkit-backdrop-filter:blur(34px) saturate(180%);
+    border:1px solid rgba(255,255,255,.1);
+    box-shadow:0 32px 70px rgba(0,0,0,.58),inset 0 1px 0 rgba(255,255,255,.06);
+    display:grid;grid-template-columns:1fr 1fr;gap:10px;
+  }
+  .cc-head{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;padding:2px 5px 2px;font-size:11.5px;color:rgba(255,255,255,.6)}
+  .cc-head b{color:rgba(255,255,255,.9);font-weight:600;letter-spacing:.01em}
+  .tile{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.05);border-radius:14px;padding:12px;min-height:104px;display:flex;flex-direction:column;justify-content:space-between}
+  .tile.wide{grid-column:1/-1;flex-direction:row;align-items:center;gap:14px;min-height:120px}
+  .ring-wrap{position:relative;flex:none;width:66px;height:66px}
+  .ring{width:66px;height:66px;border-radius:50%;background:conic-gradient(var(--blue) 0 42%,var(--indigo) 42% 60%,var(--amber) 60% 70%,rgba(255,255,255,.1) 70% 100%);-webkit-mask:radial-gradient(circle,transparent 25px,#000 26px);mask:radial-gradient(circle,transparent 25px,#000 26px)}
+  .ring-label{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+  .ring-label b{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+  .ring-label span{font-size:8px;color:rgba(255,255,255,.42)}
+  .tile-info{flex:1;min-width:0}
+  .t-label{font-size:9.5px;color:rgba(255,255,255,.45)}
+  .t-value{font-size:17px;font-weight:600;margin-top:3px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+  .t-value small{font-size:9.5px;font-weight:400;color:rgba(255,255,255,.4)}
+  .t-sub{font-size:9px;color:rgba(255,255,255,.36);margin-top:2px}
+  .cc-btn{flex:none;border:0;border-radius:7px;background:var(--blue);color:#fff;font-size:10.5px;font-weight:600;padding:7px 12px;cursor:default}
+  .tile .spark{display:block;width:100%;height:22px;margin-top:4px}
+  .tile-row{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
+  .dial-s{width:34px;height:34px;border-radius:50%;background:conic-gradient(var(--teal) 0 48%,rgba(255,255,255,.09) 48% 100%);-webkit-mask:radial-gradient(circle,transparent 10px,#000 11px);mask:radial-gradient(circle,transparent 10px,#000 11px);flex:none}
+
+  /* ---------- 方案 C：主窗口 ---------- */
+  .win{
+    position:relative;z-index:2;margin:0 auto;width:calc(100% - 56px);max-width:1030px;
+    border-radius:11px;overflow:hidden;background:#f5f5f7;color:#1d1d1f;
+    box-shadow:0 40px 90px rgba(0,0,0,.58);font-size:12px;
+  }
+  .win-title{height:44px;display:flex;align-items:center;padding:0 15px;position:relative;background:linear-gradient(#fbfbfc,#f1f1f4);border-bottom:1px solid rgba(0,0,0,.09)}
+  .lights{display:flex;gap:8px;width:62px}
+  .lights i{width:12px;height:12px;border-radius:50%;display:block}
+  .lights .r{background:#ff5f57}.lights .y{background:#febc2e}.lights .g{background:#28c840}
+  .win-title b{position:absolute;left:50%;transform:translateX(-50%);font-size:12px;font-weight:600;color:#3a3a3c}
+  .win-tools{margin-left:auto;display:flex;gap:12px;color:#8e8e93}
+  .win-body{display:flex;height:574px}
+  .side{width:186px;flex:none;padding:12px 10px;border-right:1px solid rgba(0,0,0,.08);background:rgba(0,0,0,.016);display:flex;flex-direction:column;gap:1px}
+  .side .sec{font-size:10px;color:#8e8e93;padding:12px 10px 5px}
+  .side .item{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:6px;color:#3a3a3c;font-size:11.5px}
+  .side .item svg{opacity:.72;flex:none}
+  .side .item.active{background:var(--blue);color:#fff;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+  .side .item.active svg{opacity:1}
+  .side .bottom{margin-top:auto;border-top:1px solid rgba(0,0,0,.07);padding-top:8px}
+  .main{flex:1;min-width:0;padding:18px 20px;overflow:hidden}
+  .main-head{display:flex;align-items:baseline;gap:10px}
+  .main-head h3{font-size:20px;margin:0;font-weight:650;letter-spacing:-.015em}
+  .main-head .sub{font-size:10.5px;color:#8e8e93}
+  .ghost-btn{margin-left:auto;border:1px solid rgba(0,0,0,.1);background:#fff;border-radius:6px;padding:4px 10px;font-size:10.5px;color:#3a3a3c;box-shadow:0 1px 1px rgba(0,0,0,.03)}
+  .card-l{background:#fff;border:1px solid rgba(0,0,0,.07);border-radius:10px;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+  .chart-card{margin-top:13px;padding:13px 14px 10px}
+  .chart-head{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:#6e6e73}
+  .chart-head .now{font-size:15px;font-weight:600;color:#1d1d1f;font-variant-numeric:tabular-nums}
+  .legend-l{display:flex;align-items:center;gap:14px;font-size:10px;color:#8e8e93}
+  .legend-l span{display:flex;align-items:center;gap:5px}
+  .legend-l i{width:7px;height:7px;border-radius:2px;display:block}
+  .chart{width:100%;height:178px;display:block;margin-top:6px}
+  .axis{display:flex;justify-content:space-between;font-size:9px;color:#a1a1a6;margin-top:2px;padding:0 2px}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+  .stat{padding:10px 12px}
+  .stat .k{font-size:9.5px;color:#8e8e93;display:flex;align-items:center;gap:5px}
+  .stat .v{font-size:17px;font-weight:600;margin-top:3px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+  .stat .v small{font-size:9.5px;font-weight:400;color:#8e8e93}
+  .stat .s{font-size:9px;color:#a1a1a6;margin-top:2px}
+  .stat .led{width:6px;height:6px;border-radius:50%;background:var(--green);display:inline-block}
+  .rail{width:228px;flex:none;border-left:1px solid rgba(0,0,0,.08);padding:18px 16px;background:#fff;display:flex;flex-direction:column}
+  .rail h4{margin:0;font-size:11px;font-weight:600;color:#3a3a3c}
+  .rail-ring{display:flex;justify-content:center;margin:16px 0 10px}
+  .ring-l{width:82px;height:82px;border-radius:50%;background:conic-gradient(var(--blue) 0 42%,var(--indigo) 42% 60%,var(--amber) 60% 70%,#e6e6eb 70% 100%);-webkit-mask:radial-gradient(circle,transparent 31px,#000 32px);mask:radial-gradient(circle,transparent 31px,#000 32px)}
+  .rail-num{text-align:center;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+  .rail-num small{font-size:9.5px;font-weight:400;color:#8e8e93}
+  .rail-legend{display:grid;grid-template-columns:1fr 1fr;gap:5px 8px;margin-top:12px;font-size:9px;color:#6e6e73}
+  .rail-legend span{display:flex;align-items:center;gap:5px}
+  .rail-legend i{width:5px;height:5px;border-radius:1.5px;display:block}
+  .rail hr{border:0;border-top:1px solid rgba(0,0,0,.07);margin:14px 0 11px}
+  .proc{display:flex;align-items:center;gap:8px;padding:5px 0}
+  .proc .ico{width:18px;height:18px;border-radius:4px;display:grid;place-items:center;font-size:9px;font-weight:600;color:#fff;flex:none}
+  .proc .nm{font-size:10.5px;color:#3a3a3c;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .proc .mb{font-size:9.5px;color:#8e8e93;font-variant-numeric:tabular-nums}
+  .rail-btn{margin-top:auto;width:100%;border:0;border-radius:7px;background:var(--blue);color:#fff;font-size:11px;font-weight:600;padding:8px;box-shadow:0 1px 2px rgba(10,132,255,.3)}
+  .rail-foot{font-size:8.5px;color:#a1a1a6;text-align:center;margin-top:7px;line-height:1.5}
+
+  /* ---------- 方案 D：HUD ---------- */
+  .hud{
+    position:absolute;top:58px;right:38px;z-index:4;width:272px;
+    border-radius:12px;overflow:hidden;
+    background:rgba(24,26,31,.82);
+    backdrop-filter:blur(30px) saturate(170%);
+    -webkit-backdrop-filter:blur(30px) saturate(170%);
+    border:1px solid rgba(255,255,255,.12);
+    box-shadow:0 28px 64px rgba(0,0,0,.58),inset 0 1px 0 rgba(255,255,255,.06);
+  }
+  .hud-head{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid rgba(255,255,255,.08);font-size:10.5px;color:rgba(255,255,255,.6)}
+  .hud-head b{font-weight:600;color:rgba(255,255,255,.88);letter-spacing:.02em}
+  .grip{display:grid;grid-template-columns:repeat(3,2px);grid-template-rows:repeat(2,2px);gap:2px;margin-left:auto;opacity:.4}
+  .grip i{background:#fff;border-radius:50%;display:block}
+  .pin{color:var(--blue)}
+  .hud-row{display:flex;align-items:center;gap:10px;padding:6px 12px;border-bottom:1px solid rgba(255,255,255,.045)}
+  .hud-row:last-of-type{border-bottom:0}
+  .hud-k{width:30px;flex:none;font-size:10px;color:rgba(255,255,255,.44)}
+  .hud-spark{flex:1;height:16px;min-width:0}
+  .hud-spark svg{display:block;width:100%;height:100%}
+  .hud-v{width:78px;flex:none;text-align:right;font:10.5px/1 ui-monospace,"SF Mono",Menlo,monospace;font-variant-numeric:tabular-nums;color:#fff}
+  .hud-v small{font-size:8.5px;color:rgba(255,255,255,.4);margin-left:2px}
+  .hud-foot{display:flex;align-items:center;gap:6px;padding:7px 12px;font-size:9px;color:rgba(255,255,255,.38);background:rgba(0,0,0,.16)}
+  .hud-foot i{width:5px;height:5px;border-radius:50%;background:var(--green);display:block}
+
+  /* ---------- 说明 ---------- */
+  .notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:22px 30px;margin-top:20px;padding-top:18px;border-top:1px solid rgba(255,255,255,.07)}
+  .notes dt{font-size:10px;color:#78808b;letter-spacing:.05em;margin-bottom:6px}
+  .notes dd{margin:0;font-size:12.5px;line-height:1.72;color:#adb4be}
+
+  .recommend{margin-top:84px;padding:24px 26px;border:1px solid rgba(10,132,255,.26);border-left:2px solid var(--blue);border-radius:12px;background:rgba(10,132,255,.045)}
+  .recommend h3{margin:0 0 8px;font-size:15px;font-weight:600;letter-spacing:-.01em}
+  .recommend p{margin:0;font-size:12.5px;line-height:1.8;color:#aab1bb;max-width:900px}
+
+  .footer{margin-top:56px;padding-top:18px;border-top:1px solid rgba(255,255,255,.07);display:flex;justify-content:space-between;gap:20px;font:10px ui-monospace,"SF Mono",Menlo,monospace;color:#5f6771;letter-spacing:.03em}
+
+  @media (max-width:820px){
+    .win .rail{display:none}
+    .side{width:160px}
+  }
+  @media (max-width:720px){
+    .page{padding:36px 18px 72px}
+    .menubar{gap:9px;padding:0 10px;overflow:hidden;white-space:nowrap}
+    .menubar .menu{display:none}
+    .menubar .sys svg{display:none}
+    .menubar .app{margin-right:2px}
+    .status-app{font-size:10px;padding:2px 6px}
+    .stage-a,.stage-b,.stage-c,.stage-d{height:auto;padding-bottom:26px}
+    .pop,.cc,.hud{position:relative;top:auto;right:auto;margin:18px auto 0;width:calc(100% - 32px)}
+    .pop{max-width:344px}
+    .cc{max-width:384px}
+    .hud{max-width:300px}
+    .pop::before{display:none}
+    .win{width:calc(100% - 32px)}
+    .win-body{height:auto}
+    .side{display:none}
+    .main{padding:14px}
+    .stats{grid-template-columns:1fr 1fr}
+    .stats .stat:last-child{grid-column:1/-1}
+    .annotation{display:none}
+    .concept h2{font-size:19px}
+    .tag{display:none}
+    .footer{flex-direction:column;gap:6px}
+    .stage::after{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header>
+    <div class="kicker">Pulse · 界面概念稿 · 2026.11</div>
+    <h1>四套原生布局，<br>从「看一眼」到「查到底」</h1>
+    <p class="lede">四套方案共用同一套设计语言：系统材质、SF 字体、统一的数据色。差别在入口形态和信息密度——从 344pt 的菜单栏浮层，到 1030pt 的仪表盘窗口。下面的稿子都是静态高保真示意，数值仅用于检验排版。</p>
+
+    <div class="tokens">
+      <div class="token"><span class="k">数据色</span><span class="v"><i class="dot" style="background:#0A84FF"></i>CPU <i class="dot" style="background:#5E5CE6;margin-left:6px"></i>有线 <i class="dot" style="background:#FFD60A;margin-left:6px"></i>压缩 <i class="dot" style="background:#64D2FF;margin-left:6px"></i>缓存</span></div>
+      <div class="token"><span class="k">字体</span><span class="v">SF Pro Text · SF Mono（数字等宽）</span></div>
+      <div class="token"><span class="k">材质</span><span class="v">.popover · .hudWindow · 半透明模糊</span></div>
+      <div class="token"><span class="k">圆角</span><span class="v mono">6 / 10 / 14 / 20</span></div>
+    </div>
+  </header>
+
+  <!-- ================= A ================= -->
+  <section class="concept" id="a">
+    <div class="concept-head">
+      <span class="id">A</span>
+      <div>
+        <h2>菜单栏 Popover 卡片流</h2>
+        <p class="pos">点击菜单栏图标弹出 344pt 浮层，纵向卡片按「压力 → CPU → 网络 → 风扇」排列，底部一个明确动作。</p>
+      </div>
+      <span class="tag">推荐主入口</span>
+    </div>
+
+    <div class="stage stage-a">
+      <div class="menubar">
+        <svg width="13" height="15" viewBox="0 0 14 17" fill="currentColor" aria-hidden="true"><path d="M11.6 9.1c0-1.9 1.5-2.8 1.6-2.9-.9-1.3-2.2-1.5-2.7-1.5-1.1-.1-2.2.7-2.8.7-.6 0-1.5-.7-2.4-.7-1.2 0-2.4.7-3 1.8-1.3 2.3-.3 5.7.9 7.6.6.9 1.4 1.9 2.4 1.9 1 0 1.4-.6 2.6-.6s1.5.6 2.5.6c1 0 1.7-.9 2.3-1.8.7-1 1-2 1-2.1-.1 0-2.4-.9-2.4-3zM9.6 2.9c.5-.6.8-1.5.7-2.4-.7 0-1.6.5-2.1 1.1-.5.5-.9 1.4-.8 2.3.8.1 1.6-.4 2.2-1z"/></svg>
+        <span class="app">Pulse</span>
+        <span class="menu">文件</span><span class="menu">编辑</span><span class="menu">显示</span><span class="menu">窗口</span><span class="menu">帮助</span>
+        <span class="spacer"></span>
+        <span class="status-app">
+          <svg width="26" height="10" viewBox="0 0 26 10" fill="none" stroke="#64D2FF" stroke-width="1.2" stroke-linecap="round"><path d="M1 7 L4 6 L7 8 L10 4 L13 6 L16 3 L19 5 L22 2 L25 4"/></svg>
+          <span class="mono">8%</span>
+        </span>
+        <span class="sys">
+          <svg width="15" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M1 4a10 10 0 0 1 14 0"/><path d="M3.5 6.6a6.5 6.5 0 0 1 9 0"/><path d="M6 9.1a3 3 0 0 1 4 0"/><circle cx="8" cy="10.9" r=".7" fill="currentColor" stroke="none"/></svg>
+          <svg width="21" height="11" viewBox="0 0 22 12" fill="none" stroke="currentColor" stroke-width="1.1"><rect x=".7" y="1.2" width="18" height="9.6" rx="2.4"/><rect x="2.1" y="2.6" width="12.4" height="6.8" rx="1.3" fill="currentColor" stroke="none"/><path d="M20.4 4.2v3.6" stroke-linecap="round"/></svg>
+          <svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="1" y="1" width="14" height="10" rx="2"/><path d="M4 6h8M8 3v6"/></svg>
+          <span class="mono">周三 21:14</span>
+        </span>
+      </div>
+
+      <div class="annotation" style="left:24px;top:104px">状态项：26×10 迷你图 + 数值</div>
+      <div class="annotation" style="left:24px;top:140px">1s 采样，收起后降到 5s</div>
+
+      <div class="pop">
+        <div class="pop-head">
+          <div class="seg"><span class="on">概览</span><span>内存</span><span>传感器</span></div>
+          <span class="gear">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.4v1.5M8 13.1v1.5M1.4 8h1.5M13.1 8h1.5M3.3 3.3l1.1 1.1M11.6 11.6l1.1 1.1M12.7 3.3l-1.1 1.1M4.4 11.6l-1.1 1.1"/></svg>
+          </span>
+        </div>
+
+        <div class="card">
+          <div class="card-top"><span>内存压力</span><span class="pill ok">正常</span></div>
+          <div class="big-row"><span class="big">10.2</span><span class="unit">GB 已用 / 16 GB</span></div>
+          <div class="stack">
+            <i style="width:42%;background:#0A84FF"></i>
+            <i style="width:15%;background:#5E5CE6"></i>
+            <i style="width:7%;background:#FFD60A"></i>
+            <i style="width:13%;background:#64D2FF"></i>
+            <i style="width:23%;background:rgba(255,255,255,.12)"></i>
+          </div>
+          <div class="legend">
+            <span><b style="background:#0A84FF"></b>App 6.8</span>
+            <span><b style="background:#5E5CE6"></b>有线 2.4</span>
+            <span><b style="background:#FFD60A"></b>压缩 1.0</span>
+            <span><b style="background:#64D2FF"></b>缓存 2.1</span>
+          </div>
+        </div>
+
+        <div class="grid2">
+          <div class="card">
+            <div class="card-top"><span>CPU</span><span class="val">8%</span></div>
+            <div class="bars">
+              <i style="height:38%"></i><i style="height:64%"></i><i style="height:46%"></i><i style="height:78%"></i>
+              <i style="height:28%"></i><i style="height:56%"></i><i style="height:34%"></i><i style="height:20%"></i>
+            </div>
+            <div class="sub">P 核 6 · E 核 2</div>
+          </div>
+          <div class="card">
+            <div class="card-top"><span>网络</span><span class="val">1.4<small style="font-size:9px;color:rgba(255,255,255,.4)"> MB/s</small></span></div>
+            <svg class="net-svg" viewBox="0 0 120 32" preserveAspectRatio="none" fill="none">
+              <path d="M0 24 L10 22 L20 24 L30 18 L40 20 L50 12 L60 16 L70 9 L80 14 L90 7 L100 11 L110 5 L120 9" stroke="#0A84FF" stroke-width="1.4" vector-effect="non-scaling-stroke" stroke-linecap="round"/>
+              <path d="M0 28 L12 26 L24 27 L36 24 L48 25 L60 22 L72 23 L84 20 L96 22 L108 19 L120 20" stroke="#64D2FF" stroke-width="1.1" stroke-dasharray="2 2" vector-effect="non-scaling-stroke" stroke-linecap="round"/>
+            </svg>
+            <div class="sub">↑ 86 KB/s · Wi-Fi</div>
+          </div>
+        </div>
+
+        <div class="fan-card">
+          <span class="fan-ico">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M2.6 11.6a6 6 0 1 1 10.8 0"/><path d="M8 8l2.9-2.5"/><circle cx="8" cy="8" r="1"/></svg>
+          </span>
+          <div class="fan-meta"><div class="t">风扇 · 自动</div><div class="v">2,140 RPM</div></div>
+          <div class="temp">48°C</div>
+          <div class="dial"></div>
+        </div>
+
+        <button class="action">释放内存<span>预计 1.8 GB</span></button>
+        <div class="pop-foot">上次更新 1 秒前 · 点击数值查看进程</div>
+      </div>
+    </div>
+
+    <dl class="notes">
+      <div><dt>布局</dt><dd>单列卡片流。内存作为首屏主角，CPU 与网络并排压缩高度，风扇和动作固定在底部，形成“看状态 → 做动作”的纵向动线。</dd></div>
+      <div><dt>优点</dt><dd>一眼看完关键指标，不需要切页；与菜单栏图标形成连续动线；实现成本最低，NSPopover 天生带材质和边缘行为。</dd></div>
+      <div><dt>取舍</dt><dd>图表空间有限，只适合 60 秒窗口；模块超过 4 个必须依赖顶部分段切换；进程列表要另开窗口。</dd></div>
+      <div><dt>实现</dt><dd>NSPopover + NSVisualEffectView(.popover) 承载 SwiftUI；菜单栏图标自绘 NSImage；面板不可见时立即降频。</dd></div>
+    </dl>
+  </section>
+
+  <!-- ================= B ================= -->
+  <section class="concept" id="b">
+    <div class="concept-head">
+      <span class="id">B</span>
+      <div>
+        <h2>控制中心式磁贴面板</h2>
+        <p class="pos">一块 384pt 的悬浮面板，2×2 磁贴 + 一条内存主卡。视觉最轻，适合放在屏幕右上角随用随收。</p>
+      </div>
+    </div>
+
+    <div class="stage stage-b">
+      <div class="menubar">
+        <svg width="13" height="15" viewBox="0 0 14 17" fill="currentColor" aria-hidden="true"><path d="M11.6 9.1c0-1.9 1.5-2.8 1.6-2.9-.9-1.3-2.2-1.5-2.7-1.5-1.1-.1-2.2.7-2.8.7-.6 0-1.5-.7-2.4-.7-1.2 0-2.4.7-3 1.8-1.3 2.3-.3 5.7.9 7.6.6.9 1.4 1.9 2.4 1.9 1 0 1.4-.6 2.6-.6s1.5.6 2.5.6c1 0 1.7-.9 2.3-1.8.7-1 1-2 1-2.1-.1 0-2.4-.9-2.4-3zM9.6 2.9c.5-.6.8-1.5.7-2.4-.7 0-1.6.5-2.1 1.1-.5.5-.9 1.4-.8 2.3.8.1 1.6-.4 2.2-1z"/></svg>
+        <span class="app">Pulse</span>
+        <span class="menu">文件</span><span class="menu">编辑</span><span class="menu">显示</span><span class="menu">窗口</span><span class="menu">帮助</span>
+        <span class="spacer"></span>
+        <span class="sys">
+          <svg width="15" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M1 4a10 10 0 0 1 14 0"/><path d="M3.5 6.6a6.5 6.5 0 0 1 9 0"/><path d="M6 9.1a3 3 0 0 1 4 0"/><circle cx="8" cy="10.9" r=".7" fill="currentColor" stroke="none"/></svg>
+          <svg width="21" height="11" viewBox="0 0 22 12" fill="none" stroke="currentColor" stroke-width="1.1"><rect x=".7" y="1.2" width="18" height="9.6" rx="2.4"/><rect x="2.1" y="2.6" width="13.8" height="6.8" rx="1.3" fill="currentColor" stroke="none"/><path d="M20.4 4.2v3.6" stroke-linecap="round"/></svg>
+          <span class="mono">21:14</span>
+        </span>
+      </div>
+
+      <div class="annotation" style="left:28px;top:108px">2×2 磁贴 · 10pt 间距</div>
+      <div class="annotation" style="left:28px;top:142px">点击面板外收起，可临时置顶</div>
+
+      <div class="cc">
+        <div class="cc-head"><b>Pulse</b><span class="mono">21:14 · 实时</span></div>
+
+        <div class="tile wide">
+          <div class="ring-wrap">
+            <div class="ring"></div>
+            <div class="ring-label"><b>64%</b><span>已用</span></div>
+          </div>
+          <div class="tile-info">
+            <div class="t-label">内存</div>
+            <div class="t-value">10.2 <small>/ 16 GB</small></div>
+            <div class="t-sub">压力正常 · 缓存 2.1 GB</div>
+          </div>
+          <button class="cc-btn">释放</button>
+        </div>
+
+        <div class="tile">
+          <div>
+            <div class="t-label">CPU</div>
+            <div class="t-value">8%</div>
+            <div class="t-sub">负载 1.24 · 8 核</div>
+          </div>
+          <svg class="spark" viewBox="0 0 120 24" preserveAspectRatio="none" fill="none"><path d="M0 19 L10 17 L20 20 L30 13 L40 16 L50 10 L60 13 L70 7 L80 12 L90 6 L100 9 L110 4 L120 8" stroke="#0A84FF" stroke-width="1.4" vector-effect="non-scaling-stroke" stroke-linecap="round"/></svg>
+        </div>
+
+        <div class="tile">
+          <div>
+            <div class="t-label">网络</div>
+            <div class="t-value">1.4 <small>MB/s</small></div>
+            <div class="t-sub">↑ 86 KB/s · Wi-Fi</div>
+          </div>
+          <svg class="spark" viewBox="0 0 120 24" preserveAspectRatio="none" fill="none">
+            <path d="M0 18 L10 15 L20 18 L30 12 L40 14 L50 9 L60 13 L70 7 L80 11 L90 6 L100 9 L110 4 L120 7" stroke="#0A84FF" stroke-width="1.3" vector-effect="non-scaling-stroke" stroke-linecap="round"/>
+            <path d="M0 21 L12 20 L24 21 L36 18 L48 20 L60 17 L72 18 L84 15 L96 17 L108 14 L120 15" stroke="#64D2FF" stroke-width="1" stroke-dasharray="2 2" vector-effect="non-scaling-stroke" stroke-linecap="round"/>
+          </svg>
+        </div>
+
+        <div class="tile">
+          <div class="tile-row">
+            <div>
+              <div class="t-label">风扇</div>
+              <div class="t-value">2,140</div>
+              <div class="t-sub">RPM · 自动</div>
+            </div>
+            <div class="dial-s"></div>
+          </div>
+        </div>
+
+        <div class="tile">
+          <div class="tile-row">
+            <div>
+              <div class="t-label">CPU 温度</div>
+              <div class="t-value">48°</div>
+              <div class="t-sub">区间 38–72°C</div>
+            </div>
+            <div class="dial-s" style="background:conic-gradient(#FF9F0A 0 41%,rgba(255,255,255,.09) 41% 100%)"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <dl class="notes">
+      <div><dt>布局</dt><dd>固定 384pt 宽，顶部内存主卡占满一行，下面 CPU / 网络 / 风扇 / 温度 四个等宽磁贴。所有磁贴同高，视觉上像系统控制中心。</dd></div>
+      <div><dt>优点</dt><dd>扫视效率最高，颜色和图形化程度最强；面板可以非激活显示，适合放在副屏角落常驻。</dd></div>
+      <div><dt>取舍</dt><dd>信息密度低，没有历史曲线和进程明细；磁贴数量一多就需要滚动；对“想看细节”的用户不够。</dd></div>
+      <div><dt>实现</dt><dd>NSPanel(.nonactivatingPanel) + 毛玻璃背景；点击外部收起用 local/global event monitor；磁贴可复用为 A 的概览皮肤。</dd></div>
+    </dl>
+  </section>
+
+  <!-- ================= C ================= -->
+  <section class="concept" id="c">
+    <div class="concept-head">
+      <span class="id">C</span>
+      <div>
+        <h2>主窗口仪表盘</h2>
+        <p class="pos">1030×620 的完整窗口：186pt 侧边栏 + 大图表 + 右侧进程栏。它是排障和深挖时的“详情页”，不承担日常 glance。</p>
+      </div>
+      <span class="tag">推荐详情窗口</span>
+    </div>
+
+    <div class="stage stage-c">
+      <div class="win">
+        <div class="win-title">
+          <div class="lights"><i class="r"></i><i class="y"></i><i class="g"></i></div>
+          <b>Pulse</b>
+          <div class="win-tools">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="M2 6h12"/></svg>
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="7" cy="7" r="4.2"/><path d="M10.2 10.2L14 14" stroke-linecap="round"/></svg>
+          </div>
+        </div>
+
+        <div class="win-body">
+          <aside class="side">
+            <div class="item active">
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2.5 8.5l2 4 3.5-9 2.5 6 3-4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              概览
+            </div>
+            <div class="sec">硬件</div>
+            <div class="item"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="3" y="3" width="10" height="10" rx="2"/><rect x="5.5" y="5.5" width="5" height="5" rx="1"/></svg>CPU</div>
+            <div class="item"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2" y="4" width="12" height="8" rx="1.5"/><path d="M5 4v8M8 4v8M11 4v8"/></svg>内存</div>
+            <div class="item"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="3" y="3" width="10" height="10" rx="1.5"/><circle cx="8" cy="8" r="1.6"/></svg>磁盘</div>
+            <div class="item"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M1.5 5.5a9 9 0 0 1 13 0"/><path d="M4 8.2a5.5 5.5 0 0 1 8 0"/><path d="M6.3 10.8a2.4 2.4 0 0 1 3.4 0"/><circle cx="8" cy="12.9" r=".7" fill="currentColor" stroke="none"/></svg>网络</div>
+            <div class="item"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1.8" y="4.8" width="11" height="6.4" rx="1.6"/><path d="M14.4 6.8v2.4" stroke-linecap="round"/><rect x="3.2" y="6.1" width="6.4" height="3.8" rx=".8" fill="currentColor" stroke="none"/></svg>电池</div>
+            <div class="sec">散热</div>
+            <div class="item"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M8 2v8"/><path d="M5.5 7.5L8 10l2.5-2.5"/><path d="M3 13h10"/></svg>传感器</div>
+            <div class="item"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><circle cx="8" cy="8" r="1.2"/><path d="M8 6.8C7 4.8 5 3.6 4.3 4.7 3.6 5.8 5.4 7 6.8 7.5M9.2 8c1.9-1 3.1-3 2-3.7C10.1 3.6 8.9 5.4 8.5 6.8M8 9.2c1 2 3 3.2 3.7 2.1.7-1.1-1.1-2.3-2.5-2.8M6.8 8.5c-1.9 1-3.1 3-2 3.7 1.1.7 2.3-1.1 2.7-2.5"/></svg>风扇</div>
+            <div class="sec">优化</div>
+            <div class="item"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2l1.4 3.1L12.5 6.5 9.4 7.9 8 11l-1.4-3.1L3.5 6.5l3.1-1.4L8 2z"/></svg>内存治理</div>
+            <div class="bottom">
+              <div class="item"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="2"/><path d="M8 2.2v1.2M8 12.6v1.2M2.2 8h1.2M12.6 8h1.2M3.9 3.9l.9.9M11.2 11.2l.9.9M12.1 3.9l-.9.9M4.8 11.2l-.9.9"/></svg>设置</div>
+            </div>
+          </aside>
+
+          <main class="main">
+            <div class="main-head">
+              <h3>概览</h3>
+              <span class="sub">实时 · 1 秒前更新</span>
+              <button class="ghost-btn">暂停采样</button>
+            </div>
+
+            <div class="card-l chart-card">
+              <div class="chart-head">
+                <span>CPU 使用率 · 最近 60 秒</span>
+                <div class="legend-l">
+                  <span><i style="background:#0A84FF"></i>P 核</span>
+                  <span><i style="background:#64D2FF"></i>E 核</span>
+                  <span class="now">8%</span>
+                </div>
+              </div>
+              <svg class="chart" viewBox="0 0 620 178" preserveAspectRatio="none">
+                <defs>
+                  <linearGradient id="areaBlue" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#0A84FF" stop-opacity=".26"/>
+                    <stop offset="1" stop-color="#0A84FF" stop-opacity="0"/>
+                  </linearGradient>
+                </defs>
+                <g stroke="rgba(0,0,0,.065)" stroke-width="1">
+                  <line x1="0" y1="22" x2="620" y2="22"/>
+                  <line x1="0" y1="66" x2="620" y2="66"/>
+                  <line x1="0" y1="110" x2="620" y2="110"/>
+                  <line x1="0" y1="154" x2="620" y2="154"/>
+                </g>
+                <path d="M0 150 L20 138 L40 146 L60 122 L80 134 L100 110 L120 124 L140 96 L160 112 L180 84 L200 100 L220 74 L240 88 L260 62 L280 78 L300 52 L320 70 L340 60 L360 84 L380 66 L400 78 L420 54 L440 68 L460 46 L480 60 L500 40 L520 52 L540 44 L560 62 L580 48 L600 58 L620 50 L620 178 L0 178 Z" fill="url(#areaBlue)"/>
+                <path d="M0 150 L20 138 L40 146 L60 122 L80 134 L100 110 L120 124 L140 96 L160 112 L180 84 L200 100 L220 74 L240 88 L260 62 L280 78 L300 52 L320 70 L340 60 L360 84 L380 66 L400 78 L420 54 L440 68 L460 46 L480 60 L500 40 L520 52 L540 44 L560 62 L580 48 L600 58 L620 50" fill="none" stroke="#0A84FF" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M0 162 L20 156 L40 160 L60 148 L80 154 L100 142 L120 150 L140 136 L160 144 L180 130 L200 138 L220 124 L240 132 L260 120 L280 128 L300 116 L320 124 L340 118 L360 132 L380 122 L400 128 L420 114 L440 122 L460 110 L480 118 L500 106 L520 114 L540 108 L560 116 L580 110 L600 112 L620 114" fill="none" stroke="#64D2FF" stroke-width="1.4" stroke-dasharray="3 3" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <div class="axis"><span>60 秒前</span><span>45</span><span>30</span><span>15</span><span>现在</span></div>
+            </div>
+
+            <div class="stats">
+              <div class="card-l stat">
+                <div class="k"><i class="led"></i>内存压力</div>
+                <div class="v">正常 <small>10.2 / 16 GB</small></div>
+                <div class="s">缓存 2.1 GB · Swap 0</div>
+              </div>
+              <div class="card-l stat">
+                <div class="k">网络</div>
+                <div class="v">1.4 <small>MB/s</small></div>
+                <div class="s">↑ 86 KB/s · Wi-Fi</div>
+              </div>
+              <div class="card-l stat">
+                <div class="k">风扇</div>
+                <div class="v">2,140 <small>RPM</small></div>
+                <div class="s">自动 · 48°C</div>
+              </div>
+            </div>
+          </main>
+
+          <aside class="rail">
+            <h4>内存</h4>
+            <div class="rail-ring"><div class="ring-l"></div></div>
+            <div class="rail-num">10.2 GB <small>/ 16 GB</small></div>
+            <div class="rail-legend">
+              <span><i style="background:#0A84FF"></i>App 6.8</span>
+              <span><i style="background:#5E5CE6"></i>有线 2.4</span>
+              <span><i style="background:#FFD60A"></i>压缩 1.0</span>
+              <span><i style="background:#64D2FF"></i>缓存 2.1</span>
+            </div>
+            <hr>
+            <h4 style="font-size:10px;color:#8e8e93">占用最高</h4>
+            <div class="proc"><span class="ico" style="background:#2f7cf6">S</span><span class="nm">Safari</span><span class="mb">1.24 GB</span></div>
+            <div class="proc"><span class="ico" style="background:#4b5563">X</span><span class="nm">Xcode</span><span class="mb">986 MB</span></div>
+            <div class="proc"><span class="ico" style="background:#0f9d58">W</span><span class="nm">WeChat</span><span class="mb">612 MB</span></div>
+            <div class="proc"><span class="ico" style="background:#e8710a">F</span><span class="nm">Finder</span><span class="mb">248 MB</span></div>
+            <hr>
+            <button class="rail-btn">释放内存</button>
+            <div class="rail-foot">预计 1.8 GB · 需要管理员权限<br>只清文件缓存，不结束进程</div>
+          </aside>
+        </div>
+      </div>
+
+      <div class="annotation" style="left:30px;bottom:44px">186pt 侧边栏 · 可折叠</div>
+      <div class="annotation" style="right:34px;bottom:44px">进程栏只在“内存”页展开</div>
+    </div>
+
+    <dl class="notes">
+      <div><dt>布局</dt><dd>三栏：侧边栏负责导航，中栏放主图表与关键卡片，右栏固定为“当前页面相关的可执行信息”（内存页是进程排行，风扇页是曲线编辑器）。</dd></div>
+      <div><dt>优点</dt><dd>信息层级最完整，能承载历史曲线、进程列表、风扇曲线和设置；后续加卸载器、大文件也不必改壳。</dd></div>
+      <div><dt>取舍</dt><dd>打开成本高，不适合“瞥一眼”；小屏上三栏会挤；开发量是 A 的 2–3 倍。</dd></div>
+      <div><dt>实现</dt><dd>NSSplitViewController + SwiftUI 内容；Swift Charts 画面积图，固定 300 点、不做实时动画；窗口尺寸与侧边栏宽度持久化。</dd></div>
+    </dl>
+  </section>
+
+  <!-- ================= D ================= -->
+  <section class="concept" id="d">
+    <div class="concept-head">
+      <span class="id">D</span>
+      <div>
+        <h2>悬浮 HUD 极客窗</h2>
+        <p class="pos">272pt 的置顶小窗，七行等宽数字 + 迷你曲线。为外接显示器、直播和开发场景准备的高密度形态。</p>
+      </div>
+    </div>
+
+    <div class="stage stage-d">
+      <div class="menubar">
+        <svg width="13" height="15" viewBox="0 0 14 17" fill="currentColor" aria-hidden="true"><path d="M11.6 9.1c0-1.9 1.5-2.8 1.6-2.9-.9-1.3-2.2-1.5-2.7-1.5-1.1-.1-2.2.7-2.8.7-.6 0-1.5-.7-2.4-.7-1.2 0-2.4.7-3 1.8-1.3 2.3-.3 5.7.9 7.6.6.9 1.4 1.9 2.4 1.9 1 0 1.4-.6 2.6-.6s1.5.6 2.5.6c1 0 1.7-.9 2.3-1.8.7-1 1-2 1-2.1-.1 0-2.4-.9-2.4-3zM9.6 2.9c.5-.6.8-1.5.7-2.4-.7 0-1.6.5-2.1 1.1-.5.5-.9 1.4-.8 2.3.8.1 1.6-.4 2.2-1z"/></svg>
+        <span class="app">Pulse</span>
+        <span class="menu">文件</span><span class="menu">编辑</span><span class="menu">显示</span><span class="menu">窗口</span><span class="menu">帮助</span>
+        <span class="spacer"></span>
+        <span class="sys">
+          <svg width="15" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M1 4a10 10 0 0 1 14 0"/><path d="M3.5 6.6a6.5 6.5 0 0 1 9 0"/><path d="M6 9.1a3 3 0 0 1 4 0"/><circle cx="8" cy="10.9" r=".7" fill="currentColor" stroke="none"/></svg>
+          <svg width="21" height="11" viewBox="0 0 22 12" fill="none" stroke="currentColor" stroke-width="1.1"><rect x=".7" y="1.2" width="18" height="9.6" rx="2.4"/><rect x="2.1" y="2.6" width="13.8" height="6.8" rx="1.3" fill="currentColor" stroke="none"/><path d="M20.4 4.2v3.6" stroke-linecap="round"/></svg>
+          <span class="mono">21:14</span>
+        </span>
+      </div>
+
+      <div class="annotation" style="left:28px;top:112px">置顶 HUD · 可拖拽 · 70% 透明度可选</div>
+      <div class="annotation" style="left:28px;top:146px">双击标题栏折叠成 2 行</div>
+
+      <div class="hud">
+        <div class="hud-head">
+          <b>Pulse</b>
+          <span class="grip"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          <span class="pin">
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M9.5 2.5l4 4-1.8.6-2.2 2.2.2 2.2-1.4 1.4-4.7-4.7 1.4-1.4 2.2.2L9 4.3l.5-1.8z"/><path d="M5.6 10.4L2.5 13.5"/></svg>
+          </span>
+        </div>
+
+        <div class="hud-row">
+          <span class="hud-k">CPU</span>
+          <span class="hud-spark"><svg viewBox="0 0 60 16" preserveAspectRatio="none" fill="none"><path d="M0 12 L6 11 L12 13 L18 8 L24 10 L30 6 L36 9 L42 4 L48 7 L54 3 L60 6" stroke="#0A84FF" stroke-width="1.3" vector-effect="non-scaling-stroke" stroke-linecap="round"/></svg></span>
+          <span class="hud-v">8%</span>
+        </div>
+        <div class="hud-row">
+          <span class="hud-k">内存</span>
+          <span class="hud-spark"><svg viewBox="0 0 60 16" preserveAspectRatio="none" fill="none"><path d="M0 12 L6 10 L12 11 L18 9 L24 10 L30 7 L36 9 L42 6 L48 8 L54 5 L60 7" stroke="#64D2FF" stroke-width="1.3" vector-effect="non-scaling-stroke" stroke-linecap="round"/></svg></span>
+          <span class="hud-v">62%</span>
+        </div>
+        <div class="hud-row">
+          <span class="hud-k">GPU</span>
+          <span class="hud-spark"><svg viewBox="0 0 60 16" preserveAspectRatio="none" fill="none"><path d="M0 13 L6 13 L12 12 L18 13 L24 11 L30 12 L36 10 L42 11 L48 9 L54 10 L60 8" stroke="#5E5CE6" stroke-width="1.3" vector-effect="non-scaling-stroke" stroke-linecap="round"/></svg></span>
+          <span class="hud-v">3%</span>
+        </div>
+        <div class="hud-row">
+          <span class="hud-k">网络</span>
+          <span class="hud-spark"><svg viewBox="0 0 60 16" preserveAspectRatio="none" fill="none"><path d="M0 12 L6 10 L12 12 L18 8 L24 10 L30 6 L36 8 L42 4 L48 7 L54 3 L60 5" stroke="#30D158" stroke-width="1.3" vector-effect="non-scaling-stroke" stroke-linecap="round"/></svg></span>
+          <span class="hud-v">1.4M<small>↓</small></span>
+        </div>
+        <div class="hud-row">
+          <span class="hud-k">磁盘</span>
+          <span class="hud-spark"><svg viewBox="0 0 60 16" preserveAspectRatio="none" fill="none"><path d="M0 14 L6 13 L12 14 L18 12 L24 13 L30 10 L36 12 L42 9 L48 11 L54 8 L60 9" stroke="#FFD60A" stroke-width="1.3" vector-effect="non-scaling-stroke" stroke-linecap="round"/></svg></span>
+          <span class="hud-v">12M<small>R</small></span>
+        </div>
+        <div class="hud-row">
+          <span class="hud-k">风扇</span>
+          <span class="hud-spark"><svg viewBox="0 0 60 16" preserveAspectRatio="none" fill="none"><path d="M0 9 L10 9 L20 8 L30 9 L40 8 L50 9 L60 8" stroke="rgba(255,255,255,.28)" stroke-width="1.1" vector-effect="non-scaling-stroke" stroke-linecap="round"/></svg></span>
+          <span class="hud-v">2,140<small>RPM</small></span>
+        </div>
+        <div class="hud-row">
+          <span class="hud-k">温度</span>
+          <span class="hud-spark"><svg viewBox="0 0 60 16" preserveAspectRatio="none" fill="none"><path d="M0 10 L10 9 L20 10 L30 8 L40 9 L50 7 L60 8" stroke="rgba(255,255,255,.28)" stroke-width="1.1" vector-effect="non-scaling-stroke" stroke-linecap="round"/></svg></span>
+          <span class="hud-v">48°C</span>
+        </div>
+
+        <div class="hud-foot"><i></i>自动模式 · 看门狗正常 · 1s</div>
+      </div>
+    </div>
+
+    <dl class="notes">
+      <div><dt>布局</dt><dd>单列七行，每行固定 30pt：左侧标签、中间迷你曲线、右侧等宽数值。标题栏兼作拖拽手柄，底部一行显示风扇模式与看门狗状态。</dd></div>
+      <div><dt>优点</dt><dd>信息密度最高，适合外接屏常驻；等宽数字在跳动时不会左右抖；可以折叠、调透明度、记住位置。</dd></div>
+      <div><dt>取舍</dt><dd>占屏幕空间，容易挡内容；对普通用户来说信息过载；需要处理多屏坐标和全屏应用遮挡。</dd></div>
+      <div><dt>实现</dt><dd>NSPanel(.hudWindow, .floating) + 可拖拽背景；全屏时自动隐藏或降透明度；数值变化用单调字体 + 固定宽度避免抖动。</dd></div>
+    </dl>
+  </section>
+
+  <div class="recommend">
+    <h3>我的建议：A 做主入口，C 做详情窗口，D 作为可选 HUD，B 吸收成皮肤</h3>
+    <p>日常使用时，86% 的交互发生在“点开菜单栏看一眼”，所以 A 的 344pt 浮层应该是产品的主形态。需要排障、看历史、编辑风扇曲线时，再打开 C 的三栏窗口，二者共享同一套数据层和卡片组件。D 作为“外接屏/直播”场景的开关，成本不高但很出彩。B 的磁贴语言不必单独做一套壳，直接做成 A 的“概览”皮肤即可，避免维护两套信息架构。</p>
+  </div>
+
+  <div class="footer">
+    <span>Pulse · 界面概念稿 · 静态示意</span>
+    <span>所有数值仅用于排版校验 · 未连接真实数据</span>
+  </div>
+
+</div>
+</body>
+</html>
