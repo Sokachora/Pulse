@@ -2,7 +2,13 @@
 
 macOS 菜单栏系统监控 + 内存治理，传感器只读。本地自用版本，不联网、不收集遥测。
 
-当前为**未发布的开发版本**（2026-11-29），已在 macOS 15.8.2 / Intel G83/HS 黑苹果上编译、运行，并通过 56 项单元测试。最近一次公开发布为 **0.1.0**（2026-11-27，28 项测试）。风扇部分只做只读展示与诊断，不安装 root helper、不写 SMC/ACPI/EC；本机结论见下方“风扇与 SMC”。
+当前版本 **0.2.0**（2026-11-29），已在 macOS 15.8.2 / Intel G83/HS 黑苹果上编译、运行，并通过 56 项单元测试。上一版本为 **0.1.0**（2026-11-27，28 项测试）。风扇部分只做只读展示与诊断，不安装 root helper、不写 SMC/ACPI/EC；本机结论见下方“风扇与 SMC”。
+
+## 下载
+
+[Releases](https://github.com/Sokachora/Pulse/releases) 提供打包好的 `Pulse-0.2.0-macos-x86_64.zip`（Intel / x86_64，ad-hoc 签名，**未公证**），并附 `Pulse-0.2.0-SHA256SUMS` 校验文件。解压后把 `Pulse.app` 拖到 `/Applications`；首次打开若被 Gatekeeper 拦截，右键 `Pulse.app` → 打开，或在“系统设置 → 隐私与安全性”中点“仍要打开”。
+
+Apple Silicon 可直接通过 Rosetta 2 运行该 x86_64 包（未安装 Rosetta 时系统会提示安装）；也可以从源码构建原生 arm64 版本。
 
 ## 安装（推荐）
 
@@ -19,7 +25,7 @@ bash Install.command
 1. 用 SwiftPM 构建 `Pulse.app`（只读监控版）；
 2. 把它复制到 `/Applications` 并打开（需要一次管理员密码）。
 
-不会再编译或安装风扇 helper；如果检测到 早期开发版遗留的 helper，会顺手清理掉。
+不会再编译或安装风扇 helper；如果检测到早期开发版遗留的 helper，会顺手清理掉，并清理遗留的 `/Library/Application Support/Pulse` 数据目录。
 
 要求：macOS 14+、Xcode Command Line Tools（`xcode-select --install`）、Swift 5.9+。
 
@@ -29,7 +35,7 @@ bash Install.command
 bash Uninstall.command
 ```
 
-它会清理 早期开发版遗留的 helper / LaunchDaemon / socket / 日志、登录项、`/Applications/Pulse.app` 和本 App 的 UserDefaults。
+它会清理早期开发版遗留的 helper / LaunchDaemon / socket / 日志、登录项、`/Applications/Pulse.app`、`/Library/Application Support/Pulse`（历史数据库与状态）和本 App 的 UserDefaults。
 
 ## 截图
 
@@ -130,6 +136,7 @@ bash Uninstall.command
 swift run Pulse --probe   # 只读 SMC 能力报告（含 purge 路径、FNum、F* key、ACPI 风扇）
 swift run Pulse --dump    # 打印一次实时快照（CPU/内存/网络/磁盘/电池/SMC/进程）
 swift run Pulse --version
+swift run Pulse --unregister-login   # 移除登录项（卸载脚本也会调用）
 ```
 
 开发钩子（仅用于截图/布局检查）：
@@ -168,6 +175,14 @@ bash Scripts/build-app.sh
 open build/Pulse.app
 ```
 
+## 打包发布
+
+```bash
+bash Scripts/package-release.sh 0.2.0
+```
+
+脚本会构建 release 版 `Pulse.app`，校验 `Resources/Info.plist` 中的版本号与参数一致，然后生成 `dist/Pulse-<版本>-macos-<架构>.zip` 和对应的 `SHA256SUMS`。发布资产应只从已提交的 tag 构建。
+
 ## 测试
 
 ```bash
@@ -195,7 +210,7 @@ Pulse/
 ├── Install.command / Uninstall.command
 ├── Resources/Info.plist / AppIcon.png
 ├── Helper/                 # 早期开发版遗留，仅用于清理文档；不再安装
-├── Scripts/build-app.sh
+├── Scripts/                 # build-app.sh / package-release.sh
 ├── Tests/PulseTests/
 └── Sources/Pulse/
     ├── main.swift / AppDelegate.swift / StatusItemController.swift
@@ -223,7 +238,7 @@ Pulse/
 - 登录启动使用 `SMAppService.mainApp`，当前是 ad-hoc 签名；系统可能要求人工批准，分发需要 Developer ID。
 - 通知需要以 `Pulse.app` 形式运行；直接 `swift run` 时静默失败。
 - 主窗口仪表盘、HUD、Widget、Shortcuts 未实现。
-- 未做公证，只适合自己使用。
+- 发布包为 ad-hoc 签名且未公证，首次打开需要在 Gatekeeper 中确认一次；如需正式分发，应使用 Developer ID 签名并公证。
 
 ## 隐私
 
@@ -235,5 +250,5 @@ Pulse/
 
 ## 版本记录
 
-- **未发布**（2026-11-29）：六页结构（概览 + CPU / 内存 / 网络 / 能耗 / 磁盘）、设置收进齿轮、本地 SQLite 历史持久化（1/7 天保留、概览趋势区间切换、清空与 CSV 导出）、概览与网络页的本机地址 / 代理 / VPN 连接信息、网络页代理编辑器（服务切换、HTTP/HTTPS 地址端口、启用/关闭、绕过域名，管理员授权）、系统默认样式的右键菜单、更柔和且适配深浅色的数据色板、电池功率标注充电/放电方向，56 项测试。
+- **0.2.0**（2026-11-29）：提供 Release 安装包。六页结构（概览 + CPU / 内存 / 网络 / 能耗 / 磁盘）、设置收进齿轮、本地 SQLite 历史持久化（1/7 天保留、概览趋势区间切换、清空与 CSV 导出）、概览与网络页的本机地址 / 代理 / VPN 连接信息、网络页代理编辑器（服务切换、HTTP/HTTPS 地址端口、启用/关闭、绕过域名，管理员授权）、系统默认样式的右键菜单、更柔和且适配深浅色的数据色板、电池功率标注充电/放电方向，56 项测试。
 - **0.1.0**（2026-11-27）：首个公开发布。只读监控版：菜单栏多指标与迷你曲线、概览/内存/传感器/设置四页、磁盘读写、电池功率、传感器全量枚举与中文标签、Top 进程 CPU/内存排序与安全结束、`purge` 真实差值回执（自动定位 `/usr/sbin/purge`）、CSV 导出、登录启动与内存压力通知、睡眠/低电量降频、全局无滚动条 UI、28 项测试。

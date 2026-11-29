@@ -4,7 +4,7 @@ import Foundation
 import ServiceManagement
 
 if CommandLine.arguments.contains("--version") {
-    let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.0"
+    let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.2.0"
     let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "dev"
     print("Pulse \(version) (\(build))")
     exit(0)

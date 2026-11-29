@@ -413,7 +413,7 @@ enum HelperError: Error, Sendable {
 
 ---
 
-## 12. 当前实现状态（0.1.0 · 2026-11-29 开发中）
+## 12. 当前实现状态（0.2.0 · 2026-11-29）
 
 已在 macOS 15.8.2 / Intel G83/HS 黑苹果上编译、运行，并通过 56 项 Swift Testing 测试。VirtualSMC/SMCSuperIO 已加载但 `FNum = 0`，固件里有 ACPI `FAN0–FAN4`（PNP0C0B）却没有暴露给 AppleSMC。上游 `xiananliu/g83-11gen-hackintosh-tahoe-efi` 同样没有风扇 SSDT/kext；公开 G83/HU DSDT 虽有 EC 风扇读写方法，但没有现成的 Toshiba 桥接 kext。综合测试成本与启动风险，**本项目不做风扇读写/控制**：Pulse 只读，不写 ACPI/EC；root helper 已卸载；EFI 未修改并已卸载。
 
