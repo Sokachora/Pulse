@@ -4,13 +4,17 @@ macOS 菜单栏系统监控 + 内存治理，传感器只读。本地自用版�
 
 当前版本 **0.2.0**（2026-11-29），已在 macOS 15.8.2 / Intel G83/HS 黑苹果上编译、运行，并通过 56 项单元测试。上一版本为 **0.1.0**（2026-11-27，28 项测试）。风扇部分只做只读展示与诊断，不安装 root helper、不写 SMC/ACPI/EC；本机结论见下方“风扇与 SMC”。
 
-## 下载
+## 下载（直接安装，无需编译）
 
-[Releases](https://github.com/Sokachora/Pulse/releases) 提供打包好的 `Pulse-0.2.0-macos-x86_64.zip`（Intel / x86_64，ad-hoc 签名，**未公证**），并附 `Pulse-0.2.0-SHA256SUMS` 校验文件。解压后把 `Pulse.app` 拖到 `/Applications`；首次打开若被 Gatekeeper 拦截，右键 `Pulse.app` → 打开，或在“系统设置 → 隐私与安全性”中点“仍要打开”。
+[Releases](https://github.com/Sokachora/Pulse/releases) 提供打包好的 `Pulse-0.2.0-macos-x86_64.zip`（Intel / x86_64，ad-hoc 签名，**未公证**），并附 `Pulse-0.2.0-SHA256SUMS` 校验文件。**下载后解压、把 `Pulse.app` 拖到 `/Applications` 即可，不需要安装 Xcode，也不需要编译。**
 
-Apple Silicon 可直接通过 Rosetta 2 运行该 x86_64 包（未安装 Rosetta 时系统会提示安装）；也可以从源码构建原生 arm64 版本。
+首次打开若被 Gatekeeper 拦截，右键 `Pulse.app` → 打开，或在“系统设置 → 隐私与安全性”中点“仍要打开”。这是未公证的 ad-hoc 签名包，每次从浏览器下载后只需确认一次。
 
-## 安装（推荐）
+本发布包只提供 Intel（x86_64）架构，与 Intel 机器直接匹配；Apple Silicon 机器可通过 Rosetta 2 运行（未安装时系统会提示安装），或用下面的脚本自行构建 arm64 版本。
+
+## 从源码构建并安装
+
+适合想自己编译（或在 Apple Silicon 上构建 arm64 版本）的用户。需要 macOS 14+、Xcode Command Line Tools（`xcode-select --install`）、Swift 5.9+。
 
 双击 `Install.command`，或者在终端运行：
 
@@ -26,8 +30,6 @@ bash Install.command
 2. 把它复制到 `/Applications` 并打开（需要一次管理员密码）。
 
 不会再编译或安装风扇 helper；如果检测到早期开发版遗留的 helper，会顺手清理掉，并清理遗留的 `/Library/Application Support/Pulse` 数据目录。
-
-要求：macOS 14+、Xcode Command Line Tools（`xcode-select --install`）、Swift 5.9+。
 
 卸载：
 
