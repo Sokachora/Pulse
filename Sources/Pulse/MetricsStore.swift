@@ -81,6 +81,7 @@ final class MetricsStore: ObservableObject {
     private var lastTrendRefresh = Date.distantPast
 
     private var heartbeatTimer: Timer?
+    private var historyPruneTimer: Timer?
     private var manualFlushWorkItem: DispatchWorkItem?
     private var pendingManualRPM: Double?
     private var lastFanWrite = Date.distantPast
@@ -121,6 +122,7 @@ final class MetricsStore: ObservableObject {
 
     func stop() {
         stopHeartbeat()
+        stopHistoryPruneTimer()
         cancelPendingManualWrite()
         engine.stop()
 
@@ -268,6 +270,7 @@ final class MetricsStore: ObservableObject {
     }
 
     private func setUpHistoryStore() {
+        stopHistoryPruneTimer()
         guard let store = HistoryStore.defaultStore() else {
             historyStorageAvailable = false
             return
@@ -289,6 +292,35 @@ final class MetricsStore: ObservableObject {
             await self.refreshHistoryStats()
             self.refreshTrend(force: true)
         }
+
+        startHistoryPruneTimer()
+    }
+
+    // Prune during a long-running session as well, not only at launch and on
+    // a retention change, so the database stays near the retention window
+    // instead of accumulating samples until the next launch.
+    private func startHistoryPruneTimer() {
+        guard historyPruneTimer == nil, historyStore != nil else { return }
+
+        let timer = Timer(timeInterval: 600, repeats: true) { [weak self] _ in
+            Task { @MainActor in
+                guard let self, let store = self.historyStore else { return }
+                await store.prune(
+                    olderThan: Date().addingTimeInterval(
+                        -Double(self.settings.historyRetentionDays) * 86_400
+                    )
+                )
+                await self.refreshHistoryStats()
+            }
+        }
+        timer.tolerance = 60
+        RunLoop.main.add(timer, forMode: .common)
+        historyPruneTimer = timer
+    }
+
+    private func stopHistoryPruneTimer() {
+        historyPruneTimer?.invalidate()
+        historyPruneTimer = nil
     }
 
     private func restoreHistory(_ samples: [HistorySample]) {
